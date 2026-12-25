@@ -26,8 +26,11 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Ensure Android SDK 34 is available
+        run: |
+          SDK_MANAGER="${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager"
+          yes | "${SDK_MANAGER}" --licenses > /dev/null 2>&1 || true
+          "${SDK_MANAGER}" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Set up Gradle 8.5
         uses: gradle/actions/setup-gradle@v4
