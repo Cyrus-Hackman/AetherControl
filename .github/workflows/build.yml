@@ -1,0 +1,109 @@
+name: Build APK & DEB
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle 8.5
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.5"
+
+      - name: Run unit tests and build Debug APK
+        working-directory: android
+        run: gradle testDebugUnitTest assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aethercontrol-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  build-deb:
+    name: Build Linux DEB
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine package version
+        id: version
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF#refs/tags/v}"
+          else
+            VER="1.0.0"
+          fi
+          echo "value=${VER}" >> "${GITHUB_OUTPUT}"
+
+      - name: Build .deb package
+        working-directory: desktop
+        run: |
+          chmod +x build_deb.sh
+          ./build_deb.sh "${{ steps.version.outputs.value }}"
+
+      - name: Inspect .deb contents
+        run: |
+          dpkg-deb --info desktop/dist/aethercontrol_*.deb
+          dpkg-deb --contents desktop/dist/aethercontrol_*.deb | head -n 40
+
+      - name: Upload DEB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aethercontrol-desktop-deb
+          path: desktop/dist/aethercontrol_*.deb
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [build-apk, build-deb]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: aethercontrol-android-apk
+          path: release-assets
+
+      - name: Download DEB artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: aethercontrol-desktop-deb
+          path: release-assets
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release-assets/app-debug.apk
+            release-assets/*.deb
+          generate_release_notes: true

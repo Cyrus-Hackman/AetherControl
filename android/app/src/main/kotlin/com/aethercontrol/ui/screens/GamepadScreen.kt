@@ -1,8 +1,13 @@
 package com.aethercontrol.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -14,12 +19,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aethercontrol.layout.MloLayout
+import com.aethercontrol.layout.MloRepository
 import com.aethercontrol.network.NetworkManager
 import com.aethercontrol.ui.theme.AetherColors
+import kotlinx.coroutines.launch
 import kotlin.math.*
 
 /**
@@ -37,77 +47,349 @@ import kotlin.math.*
  */
 @Composable
 fun GamepadScreen(networkManager: NetworkManager, onBack: () -> Unit) {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(AetherColors.Background)
-    ) {
-        // Top bar
-        Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Filled.ArrowBack, null, tint = AetherColors.TextSecondary)
-            }
-            Text("Gamepad", color = AetherColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val repository = remember(context) { MloRepository(context) }
 
-        // Shoulder buttons row
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(top = 56.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                ShoulderBtn("LT", AetherColors.Gamepad) { networkManager.sendGamepadButton(6, it) }
-                ShoulderBtn("LB", AetherColors.Gamepad) { networkManager.sendGamepadButton(4, it) }
+    var savedLayouts by remember { mutableStateOf<List<MloLayout>>(emptyList()) }
+    var activeLayout by remember { mutableStateOf<MloLayout?>(null) }
+    var showLayoutDialog by remember { mutableStateOf(false) }
+    var importError by remember { mutableStateOf<String?>(null) }
+    var isImporting by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        val loaded = repository.listLayouts()
+        savedLayouts = loaded
+        val selectedId = repository.getSelectedLayoutId()
+        activeLayout = if (selectedId != null) loaded.firstOrNull { it.id == selectedId } else null
+    }
+
+    val filePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            isImporting = true
+            importError = null
+            val result = repository.importFromUri(uri)
+            result.onSuccess { imported ->
+                savedLayouts = repository.listLayouts()
+                repository.setSelectedLayoutId(imported.id)
+                activeLayout = imported
+                showLayoutDialog = false
+            }.onFailure { err ->
+                importError = err.message ?: "Failed to import .mlo layout file."
             }
+            isImporting = false
+        }
+    }
+
+    if (activeLayout != null) {
+        MloLayoutCanvas(
+            layout = activeLayout!!,
+            networkManager = networkManager,
+            onSwitchLayout = { showLayoutDialog = true },
+            onBack = onBack,
+        )
+    } else {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(AetherColors.Background)
+        ) {
+            // Top bar
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 8.dp, end = 8.dp, top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Filled.ArrowBack, null, tint = AetherColors.TextSecondary)
+                    }
+                    Text("Gamepad", color = AetherColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                }
+                TextButton(
+                    onClick = { showLayoutDialog = true },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                ) {
+                    Icon(
+                        Icons.Filled.Layers,
+                        contentDescription = null,
+                        tint = AetherColors.PrimaryLight,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Layouts", color = AetherColors.PrimaryLight, fontSize = 13.sp)
+                }
+            }
+
+            // Shoulder buttons row
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(top = 56.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    ShoulderBtn("LT", AetherColors.Gamepad) { networkManager.sendGamepadButton(6, it) }
+                    ShoulderBtn("LB", AetherColors.Gamepad) { networkManager.sendGamepadButton(4, it) }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SmallBtn("SEL") { networkManager.sendGamepadButton(8, it) }
+                    SmallBtn("⊕") { networkManager.sendGamepadButton(10, it) }
+                    SmallBtn("STA") { networkManager.sendGamepadButton(9, it) }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    ShoulderBtn("RT", AetherColors.Gamepad) { networkManager.sendGamepadButton(7, it) }
+                    ShoulderBtn("RB", AetherColors.Gamepad) { networkManager.sendGamepadButton(5, it) }
+                }
+            }
+
+            // Main control area
+            Row(
+                Modifier.fillMaxSize().padding(top = 120.dp, bottom = 8.dp, start = 8.dp, end = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SmallBtn("SEL") { networkManager.sendGamepadButton(8, it) }
-                SmallBtn("⊕") { networkManager.sendGamepadButton(10, it) }
-                SmallBtn("STA") { networkManager.sendGamepadButton(9, it) }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                ShoulderBtn("RT", AetherColors.Gamepad) { networkManager.sendGamepadButton(7, it) }
-                ShoulderBtn("RB", AetherColors.Gamepad) { networkManager.sendGamepadButton(5, it) }
+                // Left side: D-Pad + Left Stick
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    DPad(networkManager)
+                    AnalogStick(
+                        label = "L",
+                        axisX = 0,
+                        axisY = 1,
+                        buttonId = 11,
+                        networkManager = networkManager,
+                    )
+                }
+
+                // Right side: Face buttons + Right Stick
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    FaceButtons(networkManager)
+                    AnalogStick(
+                        label = "R",
+                        axisX = 2,
+                        axisY = 3,
+                        buttonId = 12,
+                        networkManager = networkManager,
+                    )
+                }
             }
         }
+    }
 
-        // Main control area
-        Row(
-            Modifier.fillMaxSize().padding(top = 120.dp, bottom = 8.dp, start = 8.dp, end = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Left side: D-Pad + Left Stick
+    if (showLayoutDialog) {
+        MloLayoutManagerDialog(
+            layouts = savedLayouts,
+            activeLayoutId = activeLayout?.id,
+            isImporting = isImporting,
+            importError = importError,
+            onImportClick = { filePicker.launch(arrayOf("*/*")) },
+            onSelectBuiltIn = {
+                repository.setSelectedLayoutId(null)
+                activeLayout = null
+                showLayoutDialog = false
+            },
+            onSelectLayout = { layout ->
+                repository.setSelectedLayoutId(layout.id)
+                activeLayout = layout
+                showLayoutDialog = false
+            },
+            onDeleteLayout = { layout ->
+                scope.launch {
+                    repository.deleteLayout(layout.id)
+                    val updated = repository.listLayouts()
+                    savedLayouts = updated
+                    if (activeLayout?.id == layout.id) {
+                        activeLayout = null
+                    }
+                }
+            },
+            onDismiss = {
+                importError = null
+                showLayoutDialog = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun MloLayoutManagerDialog(
+    layouts: List<MloLayout>,
+    activeLayoutId: String?,
+    isImporting: Boolean,
+    importError: String?,
+    onImportClick: () -> Unit,
+    onSelectBuiltIn: () -> Unit,
+    onSelectLayout: (MloLayout) -> Unit,
+    onDeleteLayout: (MloLayout) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = AetherColors.Surface,
+        title = {
+            Text(
+                text = "Controller Layouts (.mlo)",
+                color = AetherColors.TextPrimary,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        },
+        text = {
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                DPad(networkManager)
-                AnalogStick(
-                    label = "L",
-                    axisX = 0,
-                    axisY = 1,
-                    buttonId = 11,
-                    networkManager = networkManager,
+                Button(
+                    onClick = onImportClick,
+                    enabled = !isImporting,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = AetherColors.Primary),
+                ) {
+                    if (isImporting) {
+                        CircularProgressIndicator(
+                            color = Color.White,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Importing...")
+                    } else {
+                        Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Import .mlo Layout")
+                    }
+                }
+
+                if (importError != null) {
+                    Text(
+                        text = importError,
+                        color = AetherColors.Error,
+                        fontSize = 12.sp,
+                    )
+                }
+
+                // Built-in default option
+                LayoutOptionRow(
+                    title = "Built-in Gamepad",
+                    subtitle = "Default AetherControl layout",
+                    selected = activeLayoutId == null,
+                    onClick = onSelectBuiltIn,
+                    onDelete = null,
+                )
+
+                if (layouts.isNotEmpty()) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 240.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        items(layouts, key = { it.id }) { layout ->
+                            val controlCount = layout.pages.sumOf { it.controls.size }
+                            val sub = buildString {
+                                append("$controlCount controls")
+                                if (layout.pages.size > 1) append(" · ${layout.pages.size} pages")
+                                if (layout.author.isNotBlank()) append(" · ${layout.author}")
+                            }
+                            LayoutOptionRow(
+                                title = layout.name,
+                                subtitle = sub,
+                                selected = activeLayoutId == layout.id,
+                                onClick = { onSelectLayout(layout) },
+                                onDelete = { onDeleteLayout(layout) },
+                            )
+                        }
+                    }
+                } else {
+                    Text(
+                        text = "No .mlo layouts imported yet. Tap \"Import .mlo Layout\" to add xbox-360-v1.mlo or any Monect layout.",
+                        color = AetherColors.TextSecondary,
+                        fontSize = 12.sp,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close", color = AetherColors.PrimaryLight)
+            }
+        },
+    )
+}
+
+@Composable
+private fun LayoutOptionRow(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onDelete: (() -> Unit)?,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                if (selected) AetherColors.Primary.copy(alpha = 0.18f) else AetherColors.SurfaceVariant,
+                RoundedCornerShape(10.dp),
+            )
+            .border(
+                1.dp,
+                if (selected) AetherColors.PrimaryLight else AetherColors.Border,
+                RoundedCornerShape(10.dp),
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                color = AetherColors.TextPrimary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                color = AetherColors.TextSecondary,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (onDelete != null) {
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier.size(32.dp),
+            ) {
+                Icon(
+                    Icons.Filled.Delete,
+                    contentDescription = "Delete layout",
+                    tint = AetherColors.TextSecondary,
+                    modifier = Modifier.size(18.dp),
                 )
             }
-
-            // Right side: Face buttons + Right Stick
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                FaceButtons(networkManager)
-                AnalogStick(
-                    label = "R",
-                    axisX = 2,
-                    axisY = 3,
-                    buttonId = 12,
-                    networkManager = networkManager,
-                )
-            }
+        } else if (selected) {
+            Icon(
+                Icons.Filled.CheckCircle,
+                contentDescription = "Active",
+                tint = AetherColors.PrimaryLight,
+                modifier = Modifier.size(18.dp),
+            )
         }
     }
 }

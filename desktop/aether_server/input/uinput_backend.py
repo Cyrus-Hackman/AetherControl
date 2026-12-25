@@ -223,6 +223,7 @@ class UInputBackend:
         self._mouse: Optional[UInputDevice] = None
         self._keyboard: Optional[UInputDevice] = None
         self._gamepad: Optional[UInputDevice] = None
+        self._dpad_state = {"up": False, "down": False, "left": False, "right": False}
         self._available = False
         self._error_msg = ""
 
@@ -432,6 +433,18 @@ class UInputBackend:
 
     def gamepad_button(self, button_id: int, pressed: bool) -> None:
         if not self._gamepad:
+            return
+        DPAD_MAP = {
+            13: "up",
+            14: "down",
+            15: "left",
+            16: "right",
+        }
+        if button_id in DPAD_MAP:
+            self._dpad_state[DPAD_MAP[button_id]] = bool(pressed)
+            x = int(self._dpad_state["right"]) - int(self._dpad_state["left"])
+            y = int(self._dpad_state["up"]) - int(self._dpad_state["down"])
+            self.gamepad_dpad(x, y)
             return
         BTN_MAP = {
             0: BTN_A, 1: BTN_B, 2: BTN_X, 3: BTN_Y,
