@@ -284,10 +284,10 @@ class AetherServer:
 
             msg_type, seq, payload = frame
 
-            # Handle heartbeat directly
+            # Handle heartbeat directly (do not echo back to avoid ping-pong storms;
+            # session._heartbeat_loop already sends server heartbeats on interval)
             if msg_type == MsgType.HEARTBEAT:
                 session.record_heartbeat()
-                await session.send_heartbeat()
                 continue
 
             if msg_type == MsgType.DISCONNECT:

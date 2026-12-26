@@ -399,6 +399,7 @@ fun AnalogStick(label: String, axisX: Int, axisY: Int, buttonId: Int, networkMan
     val stickRadius = 60.dp
     var thumbOffset by remember { mutableStateOf(Offset.Zero) }
     val maxRadius = 50f
+    val context = LocalContext.current
 
     Box(
         contentAlignment = Alignment.Center,
@@ -425,6 +426,7 @@ fun AnalogStick(label: String, axisX: Int, axisY: Int, buttonId: Int, networkMan
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         val down = awaitFirstDown()
+                        triggerGamepadHaptic(context)
                         networkManager.sendGamepadButton(buttonId, true)
                         var origin = down.position
                         do {
@@ -479,6 +481,7 @@ fun DPad(networkManager: NetworkManager) {
 @Composable
 fun DPadBtn(label: String, size: androidx.compose.ui.unit.Dp, onPress: (Boolean) -> Unit) {
     var pressed by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     Box(
         Modifier
             .size(size)
@@ -490,6 +493,7 @@ fun DPadBtn(label: String, size: androidx.compose.ui.unit.Dp, onPress: (Boolean)
             .pointerInput(Unit) {
                 detectTapGestures(onPress = {
                     pressed = true
+                    triggerGamepadHaptic(context)
                     onPress(true)
                     tryAwaitRelease()
                     pressed = false
@@ -519,6 +523,7 @@ fun FaceButtons(networkManager: NetworkManager) {
 @Composable
 fun FaceBtn(label: String, color: Color, size: androidx.compose.ui.unit.Dp, onPress: (Boolean) -> Unit) {
     var pressed by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     Box(
         Modifier
             .size(size)
@@ -530,6 +535,7 @@ fun FaceBtn(label: String, color: Color, size: androidx.compose.ui.unit.Dp, onPr
             .pointerInput(Unit) {
                 detectTapGestures(onPress = {
                     pressed = true
+                    triggerGamepadHaptic(context)
                     onPress(true)
                     tryAwaitRelease()
                     pressed = false
@@ -545,6 +551,7 @@ fun FaceBtn(label: String, color: Color, size: androidx.compose.ui.unit.Dp, onPr
 @Composable
 fun ShoulderBtn(label: String, color: Color, onPress: (Boolean) -> Unit) {
     var pressed by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     Box(
         Modifier
             .width(72.dp)
@@ -557,6 +564,7 @@ fun ShoulderBtn(label: String, color: Color, onPress: (Boolean) -> Unit) {
             .pointerInput(Unit) {
                 detectTapGestures(onPress = {
                     pressed = true
+                    triggerGamepadHaptic(context)
                     onPress(true)
                     tryAwaitRelease()
                     pressed = false
@@ -572,6 +580,7 @@ fun ShoulderBtn(label: String, color: Color, onPress: (Boolean) -> Unit) {
 @Composable
 fun SmallBtn(label: String, onPress: (Boolean) -> Unit) {
     var pressed by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     Box(
         Modifier
             .size(40.dp)
@@ -583,6 +592,7 @@ fun SmallBtn(label: String, onPress: (Boolean) -> Unit) {
             .pointerInput(Unit) {
                 detectTapGestures(onPress = {
                     pressed = true
+                    triggerGamepadHaptic(context)
                     onPress(true)
                     tryAwaitRelease()
                     pressed = false

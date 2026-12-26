@@ -5,6 +5,10 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import android.graphics.BitmapFactory
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -232,6 +236,7 @@ private fun MloButtonView(
     modifier: Modifier,
 ) {
     var pressed by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     val upBitmap = rememberDrawableBitmap(layout.resolveDrawable(control.upIcon))
     val downBitmap = rememberDrawableBitmap(layout.resolveDrawable(control.downIcon))
@@ -265,6 +270,7 @@ private fun MloButtonView(
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     pressed = true
+                    triggerGamepadHaptic(context)
                     MloInputMapper.dispatchActions(
                         actions = control.downInputs,
                         isDownFallback = true,
@@ -423,10 +429,13 @@ private fun MloDPadView(
 ) {
     val bgBitmap = rememberDrawableBitmap(layout.resolveDrawable(control.background))
     var activeDir by remember { mutableStateOf(0) } // bitmask: 1=up, 2=down, 4=left, 8=right
+    val context = LocalContext.current
 
     fun applyMask(newMask: Int) {
         if (newMask == activeDir) return
         val changed = activeDir xor newMask
+        val added = newMask and activeDir.inv()
+        if (added != 0) triggerGamepadHaptic(context)
         if (changed and 1 != 0) networkManager.sendGamepadButton(13, (newMask and 1) != 0)
         if (changed and 2 != 0) networkManager.sendGamepadButton(14, (newMask and 2) != 0)
         if (changed and 4 != 0) networkManager.sendGamepadButton(15, (newMask and 4) != 0)
@@ -623,4 +632,22 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
+}
+
+/** Short crisp vibration on every gamepad button press. */
+internal fun triggerGamepadHaptic(context: Context, durationMs: Long = 18L) {
+    runCatching {
+        val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+            manager?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+        if (vibrator != null && vibrator.hasVibrator()) {
+            vibrator.vibrate(
+                VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE)
+            )
+        }
+    }
 }

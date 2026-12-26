@@ -330,7 +330,8 @@ class Connection(
                 }
                 frames.forEach { msg ->
                     when (msg.type) {
-                        Protocol.MsgType.HEARTBEAT -> sendEncoded(Protocol.MsgType.HEARTBEAT, mapOf("ts" to System.currentTimeMillis()))
+                        // Do not echo heartbeats back (startHeartbeat already sends them every 5s)
+                        Protocol.MsgType.HEARTBEAT -> { /* keep-alive acknowledged */ }
                         else -> {
                             _messages.trySend(msg)
                             _messagesFlow.tryEmit(msg)

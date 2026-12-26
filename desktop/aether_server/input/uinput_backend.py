@@ -97,8 +97,8 @@ UI_DEV_SETUP   = 0xC0445503
 UI_DEV_CREATE  = 0x5501
 UI_DEV_DESTROY = 0x5502
 
-# struct input_event: long long timeval + unsigned short type + unsigned short code + int value
-INPUT_EVENT_FMT  = "llHHI"
+# struct input_event: long timeval (sec, usec) + unsigned short type + unsigned short code + signed int value
+INPUT_EVENT_FMT  = "llHHi"
 INPUT_EVENT_SIZE = struct.calcsize(INPUT_EVENT_FMT)  # 24 bytes on 64-bit
 
 # struct uinput_setup
