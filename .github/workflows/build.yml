@@ -49,12 +49,28 @@ jobs:
           if-no-files-found: error
 
   build-deb:
-    name: Build Linux DEB
-    runs-on: ubuntu-latest
+    name: Build Linux DEB (Bundled)
+    runs-on: ubuntu-22.04
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: desktop/requirements.txt
+
+      - name: Install Python build dependencies
+        working-directory: desktop
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libudev-dev binutils
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller
+          python -m pip install -r requirements.txt
 
       - name: Determine package version
         id: version
@@ -62,18 +78,19 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             VER="${GITHUB_REF#refs/tags/v}"
           else
-            VER="1.0.0"
+            VER="1.0.2"
           fi
           echo "value=${VER}" >> "${GITHUB_OUTPUT}"
 
-      - name: Build .deb package
+      - name: Build bundled .deb package
         working-directory: desktop
         run: |
           chmod +x build_deb.sh
           ./build_deb.sh "${{ steps.version.outputs.value }}"
 
-      - name: Inspect .deb contents
+      - name: Inspect .deb contents and size
         run: |
+          ls -lh desktop/dist/aethercontrol_*.deb
           dpkg-deb --info desktop/dist/aethercontrol_*.deb
           dpkg-deb --contents desktop/dist/aethercontrol_*.deb | head -n 40
 
