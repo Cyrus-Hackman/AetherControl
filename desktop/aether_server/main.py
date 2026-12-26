@@ -22,7 +22,7 @@ def main():
     log = logging.getLogger("aether")
     log.info("AetherControl Server starting...")
 
-    # Qt platform plugin fallback for Deepin OS / custom Linux themes
+    # Qt platform plugin fallback for Linux desktops / custom themes
     if "QT_QPA_PLATFORM" not in os.environ and not os.environ.get("WAYLAND_DISPLAY"):
         os.environ["QT_QPA_PLATFORM"] = "xcb"
 

@@ -1,7 +1,7 @@
 """
 AetherControl - File Transfer Handler
 
-Secure file transfer between Android and Deepin desktop.
+Secure file transfer between Android and Linux desktop.
 
 Security:
   - Files are saved only to the configured download directory

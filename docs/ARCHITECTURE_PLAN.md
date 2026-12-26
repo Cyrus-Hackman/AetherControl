@@ -2,7 +2,7 @@
 
 ## Architecture Overview
 
-AetherControl is a modular, high-performance client-server remote control ecosystem designed specifically for Deepin OS (Host) and Android (Client).
+AetherControl is a modular, high-performance client-server remote control ecosystem designed for Debian-based Linux (Host) and Android (Client).
 
 ```
                       +-----------------------------+
@@ -16,7 +16,7 @@ AetherControl is a modular, high-performance client-server remote control ecosys
                          (TCP 7700 / UDP 7702)
                                      |
                       +--------------v--------------+
-                      |   Deepin Host (Python/Qt)   |
+                      |   Linux Host (Python/Qt)    |
                       |  - PyQt6 System Tray / UI   |
                       |  - Linux uinput Input       |
                       |  - MPRIS2 & Systemctl       |
@@ -92,6 +92,6 @@ AetherControl is a modular, high-performance client-server remote control ecosys
 - [ ] Saved device profiles and macro bindings.
 
 ### Stage 9: Packaging & Ecosystem Polish 📋 (Planned)
-- [ ] Deepin App Store deb packaging and systemd service unit.
+- [ ] Debian `.deb` packaging polish and systemd service unit.
 - [ ] Android APK release signing and F-Droid / Play Store distribution.
 - [ ] Low-power background daemon mode.

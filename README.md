@@ -3,9 +3,9 @@
   <img src="docs/assets/banner.png" alt="AetherControl Banner" width="100%" />
 
   # 🚀 AetherControl
-  **Next-Generation Android-to-Deepin Remote Control Ecosystem**
+  **Next-Generation Android-to-Linux Remote Control Ecosystem**
 
-  [![Deepin OS](https://img.shields.io/badge/Deepin_OS-20+-0081FF?style=for-the-badge&logo=linux&logoColor=white)](https://www.deepin.org/)
+  [![Debian Linux](https://img.shields.io/badge/Debian_Linux-11+-A81D33?style=for-the-badge&logo=debian&logoColor=white)](https://www.debian.org/)
   [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://developer.android.com/)
   [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![Kotlin](https://img.shields.io/badge/Kotlin-1.9%2B-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
@@ -28,7 +28,7 @@
 
 ## 📌 Overview
 
-**AetherControl** turns your Android smartphone or tablet into a powerful, ultra-low-latency wireless controller for your Deepin OS workspace. Emulate touchpads, keyboards, gamepads, stream screen video via H.264, control media playback, synchronize clipboards, and transfer files securely over your local network.
+**AetherControl** turns your Android smartphone or tablet into a powerful, ultra-low-latency wireless controller for your Debian-based Linux workspace. Emulate touchpads, keyboards, gamepads, stream screen video via H.264, control media playback, synchronize clipboards, and transfer files securely over your local network.
 
 > [!TIP]
 > AetherControl uses Linux `uinput` kernel drivers on the host to provide hardware-level mouse, keyboard, and Xbox-compatible gamepad emulation without requiring extra software dependencies on client target games or applications.
@@ -81,7 +81,7 @@ graph TD
         DiscCh["UDP 7699 (Discovery Broadcast)"]
     end
 
-    subgraph Deepin_Host["💻 Deepin OS Host (Python 3.11 / PyQt6)"]
+    subgraph Linux_Host["💻 Debian Linux Host (Python 3.11 / PyQt6)"]
         PySocket["Async Socket Layer"]
         Router["Protocol Command Router"]
         Uinput["Linux /dev/uinput Driver"]
@@ -111,7 +111,7 @@ graph TD
 
 ```
 AetherControl Repository
-├── 💻 desktop/                       # Deepin OS Desktop Host Service
+├── 💻 desktop/                       # Linux Desktop Host Service
 │   ├── aether_server/               # Python core server package
 │   │   ├── display/                 # Screen capture (mss/X11, PipeWire) & H.264 encoder
 │   │   ├── input/                   # uinput drivers (Mouse, Keyboard, Gamepad)
@@ -138,7 +138,7 @@ AetherControl Repository
 
 ## ⚡ Quick Start
 
-### 💻 1. Desktop Host Setup (Deepin OS)
+### 💻 1. Desktop Host Setup (Debian / Ubuntu / Linux)
 
 ```bash
 # Navigate to desktop directory
@@ -174,14 +174,14 @@ cd android/
 The compiled debug APK will be generated at:
 `android/app/build/outputs/apk/debug/app-debug.apk`
 
-Transfer the `.apk` file to your Android device and launch the app. It will automatically discover your Deepin desktop on the local Wi-Fi network!
+Transfer the `.apk` file to your Android device and launch the app. It will automatically discover your Linux desktop on the local Wi-Fi network!
 
 ---
 
 ## ⚙️ System Requirements
 
-### 💻 Desktop Host (Deepin OS / Linux)
-* **Operating System:** Deepin OS 20+ (or mainstream Linux distribution with X11 or Wayland)
+### 💻 Desktop Host (Debian-based Linux)
+* **Operating System:** Debian 11+, Ubuntu 22.04+, or other Debian-based Linux distribution (X11 or Wayland)
 * **Python:** Python 3.11+
 * **Dependencies:** `PyQt6`, `mss` (X11 capture), `cryptography` (ECDH/HMAC), `msgpack`, `av` (ffmpeg H.264)
 * **Optional Packages:** `pipewire` (Wayland capture), `dbus-python` (MPRIS2 media control), `xclip`/`wl-clipboard`

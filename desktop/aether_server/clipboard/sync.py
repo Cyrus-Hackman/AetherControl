@@ -1,7 +1,7 @@
 """
 AetherControl - Clipboard Synchronization
 
-Syncs clipboard between the Android device and the Deepin desktop.
+Syncs clipboard between the Android device and the Linux desktop.
 
 Desktop clipboard access:
   - X11: Uses 'xclip' or 'xsel' command-line tools

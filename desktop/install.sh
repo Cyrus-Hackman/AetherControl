@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # AetherControl Desktop Server - Installation Script
-# Tested on Deepin OS 23/25, Ubuntu 22.04+
+# Tested on Debian-based Linux (Debian 11+, Ubuntu 22.04+)
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -82,7 +82,7 @@ Version=1.0
 Type=Application
 Name=AetherControl
 GenericName=Remote Control Server
-Comment=Android-to-Deepin remote control server
+Comment=Android-to-Linux remote control server
 Exec=$BIN_DIR/aethercontrol
 Icon=network-wireless
 Terminal=false

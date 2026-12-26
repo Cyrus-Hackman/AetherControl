@@ -6,7 +6,7 @@ from setuptools import setup, find_packages
 setup(
     name="aethercontrol-server",
     version="1.0.0",
-    description="AetherControl Remote Desktop Server for Deepin OS",
+    description="AetherControl Remote Desktop Server for Debian Linux",
     packages=find_packages(),
     python_requires=">=3.11",
     install_requires=[
